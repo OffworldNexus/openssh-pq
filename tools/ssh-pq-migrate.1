@@ -1,0 +1,123 @@
+.\" SPDX-License-Identifier: BSD-2-Clause
+.TH SSH-PQ-MIGRATE 1 "December 2026" "openssh-pq" "User Commands"
+.SH NAME
+ssh-pq-migrate \- rename OpenSSH 10.4/10.5 experimental ML-DSA keys to the OpenSSH 10.6 names
+.SH SYNOPSIS
+.B ssh-pq-migrate
+.RB [ \-n ]
+.RB [ \-s ]
+.RB [ \-q ]
+.RB [ \-b
+.IR suffix ]
+.RI [ path ...]
+.SH DESCRIPTION
+OpenSSH 10.4 and 10.5 shipped the hybrid post-quantum signature scheme
+ML-DSA-44+Ed25519 as an experiment under the names
+.B ssh-mldsa44-ed25519@openssh.com
+and
+.BR ssh-mldsa44-ed25519-cert-v01@openssh.com .
+OpenSSH 10.6 enabled it under the IANA-registered names
+.B ssh-mldsa44-ed25519
+and
+.BR ssh-mldsa44-ed25519-cert ,
+and stock OpenSSH 10.6 no longer reads the old names.
+The key material and the signature construction did not change, so existing
+keys do not need to be regenerated: only the name stored with them does.
+.PP
+The openssh-pq packages of OpenSSH 10.6 still
+.I read
+keys stored under the old names, so nothing stops working after an upgrade.
+.B ssh-pq-migrate
+rewrites the files so that they use the new names and work with any
+OpenSSH 10.6 or later.
+.PP
+With no
+.IR path ,
+it migrates
+.I ~/.ssh
+(or
+.I /etc/ssh
+with
+.BR \-\-system ).
+A directory is scanned without recursing, plus its
+.I *.d
+sub-directories.
+.SS What is changed
+.TP
+.IR *.pub ", " authorized_keys* ", " known_hosts*
+Public key lines are re-encoded under the new name. Options in
+.I authorized_keys
+and hashed host names in
+.I known_hosts
+are preserved.
+.TP
+Private keys
+Unencrypted OpenSSH private keys are rewritten with
+.BR "ssh-keygen \-p" ;
+owner and mode are preserved.
+Encrypted private keys are listed but left alone; they keep working with
+openssh-pq, and
+.B ssh-keygen \-p \-f
+.I key
+converts them when you enter the passphrase.
+.TP
+.IR ssh_config ", " sshd_config ", " config ", " *.conf
+Algorithm names in options such as
+.BR HostKeyAlgorithms " and " PubkeyAcceptedAlgorithms
+are replaced. OpenSSH 10.6 refuses to start with an unknown algorithm name,
+so the openssh-server package runs
+.B ssh-pq-migrate \-\-system
+before it restarts sshd.
+.TP
+.I *-cert.pub
+Certificates are reported only: the CA signature covers the old name, so
+they must be re-issued with
+.BR "ssh-keygen \-s" .
+.PP
+SHA256 fingerprints change, because they are computed over the key blob,
+which includes the name. Matching keys in
+.I authorized_keys
+and
+.I known_hosts
+compares key material and is not affected, but SSHFP DNS records and any
+pinned fingerprints must be updated.
+.PP
+Each modified file is first copied to
+.IR file .pre-pq-migrate .
+.SH OPTIONS
+.TP
+.BR \-n ", " \-\-dry\-run
+Report what would change; change nothing.
+.TP
+.BR \-s ", " \-\-system
+Default to
+.I /etc/ssh
+instead of
+.IR ~/.ssh .
+.TP
+.BR \-b ", " \-\-backup " \fIsuffix\fR"
+Backup suffix (default
+.IR .pre-pq-migrate );
+an empty suffix disables backups.
+.TP
+.BR \-q ", " \-\-quiet
+Only print problems.
+.TP
+.BR \-h ", " \-\-help
+Show usage.
+.SH EXIT STATUS
+.TP
+0
+Nothing left to do.
+.TP
+1
+An error occurred; affected files are unchanged.
+.TP
+2
+Some items need manual action (encrypted private keys, certificates), or
+.B \-\-dry\-run
+found something to change.
+.SH SEE ALSO
+.BR ssh-keygen (1),
+.BR sshd_config (5),
+.BR ssh_config (5)

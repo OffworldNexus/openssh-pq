@@ -1,0 +1,27 @@
+# Stock release with systemd as PID 1 and the distribution's own OpenSSH.
+ARG IMAGE
+FROM ${IMAGE}
+ENV DEBIAN_FRONTEND=noninteractive
+# Docker images ship a policy-rc.d that blocks service restarts; real systems
+# do not, and package restarts are exactly what we test.
+# unix_chkpwd is moved behind a symlink: the containers run privileged (for
+# systemd), so a host AppArmor profile for /usr/sbin/unix_chkpwd (Debian 13
+# hosts ship one) attaches to the container's copy, which then cannot load
+# libc and every PAM account check fails. Nothing to do with OpenSSH.
+RUN apt-get update -qq \
+ && apt-get install -y -qq --no-install-recommends \
+      systemd systemd-sysv dbus openssh-server openssh-client \
+      iproute2 procps ca-certificates dpkg-dev apt-utils \
+ && rm -f /etc/ssh/ssh_host_*_key* \
+ && rm -f /usr/sbin/policy-rc.d \
+ && if [ -e /usr/sbin/unix_chkpwd ]; then \
+      mv /usr/sbin/unix_chkpwd /usr/local/sbin/unix_chkpwd.container \
+      && ln -s /usr/local/sbin/unix_chkpwd.container /usr/sbin/unix_chkpwd; fi \
+ && apt-get clean
+# Host keys are generated at first boot (like a fresh cloud image), not
+# baked into the image.
+RUN printf '[Unit]\nDescription=generate host keys\nBefore=ssh.service ssh.socket\nConditionPathExists=!/etc/ssh/ssh_host_ed25519_key\n[Service]\nType=oneshot\nExecStart=/usr/bin/ssh-keygen -A\n[Install]\nWantedBy=multi-user.target\n' \
+      > /etc/systemd/system/test-hostkeys.service \
+ && systemctl enable test-hostkeys.service
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]

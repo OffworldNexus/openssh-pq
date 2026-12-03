@@ -1,0 +1,74 @@
+name: packages
+
+# Builds openssh-pq for every target in packaging/targets on native amd64 and
+# arm64 runners, then runs the upgrade test (stock OpenSSH -> openssh-pq ->
+# stock) for each one. Nothing is published yet: the Offworld Nexus apt
+# repository has a single "any-distro" suite, and these packages are
+# release-specific (see docs/maintaining.md, "Publishing").
+
+on:
+    push:
+        branches: [develop]
+    pull_request:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: packages-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    legacy-names:
+        name: legacy ML-DSA names (upstream 10.5 vs patched 10.6)
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+            - name: Run lab
+              run: tests/legacy-names/run.sh
+
+    build:
+        name: build ${{ matrix.target }} (${{ matrix.arch }})
+        strategy:
+            fail-fast: false
+            matrix:
+                target: [debian12, debian13, ubuntu2204, ubuntu2404, ubuntu2604, ubuntu2610]
+                arch: [amd64, arm64]
+        runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+        steps:
+            - uses: actions/checkout@v5
+            - name: Build
+              env:
+                  RUN_UPSTREAM_TESTS: "1"
+              run: scripts/build.sh ${{ matrix.target }}
+            - name: Build log
+              if: always()
+              run: tail -200 dist/${{ matrix.target }}.log || true
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: pkg-${{ matrix.target }}-${{ matrix.arch }}
+                  path: dist/${{ matrix.target }}/
+                  if-no-files-found: error
+                  retention-days: 14
+
+    upgrade-test:
+        name: upgrade test ${{ matrix.target }} (${{ matrix.arch }})
+        needs: build
+        strategy:
+            fail-fast: false
+            matrix:
+                target: [debian12, debian13, ubuntu2204, ubuntu2404, ubuntu2604, ubuntu2610]
+                arch: [amd64, arm64]
+        runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/download-artifact@v5
+              with:
+                  name: pkg-${{ matrix.target }}-${{ matrix.arch }}
+                  path: dist/${{ matrix.target }}
+            - name: Stock -> openssh-pq -> stock
+              run: tests/upgrade/run.sh ${{ matrix.target }} standard && tests/upgrade/run.sh ${{ matrix.target }} broken-config
+            - name: Test log
+              if: always()
+              run: cat dist/${{ matrix.target }}.*.log || true

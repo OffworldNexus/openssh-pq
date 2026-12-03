@@ -1,0 +1,14 @@
+# Pinned source packages we backport. One line per file:
+#   <family> <source version> <file> <sha256> <permanent URL>
+# Hashes were taken from files fetched with `apt-get source` (verified by the
+# distribution's signed archive metadata). URLs are content-addressed
+# (snapshot.debian.org) or immutable (Launchpad librarian).
+# Update with: packaging/update-lock.sh (see docs/maintaining.md)
+
+debian 1:10.6p2-1 openssh_10.6p2-1.dsc 06bd15f83361804d3061732039b8117dfd53d209db2073356592d647b658fa49 https://snapshot.debian.org/file/db2ad06ec4c38d368c9efd673a523bfb2bb16ad4
+debian 1:10.6p2-1 openssh_10.6p2-1.debian.tar.xz 81b5c5c9e17a1212b71427b4d8b0c0d49c0b6e91c9c1a18a3cf114585464faf8 https://snapshot.debian.org/file/363e851930977218ddc0571d9199c6e3a58ecf25
+debian 1:10.6p2-1 openssh_10.6p2.orig.tar.xz 20e8db19f30863121a539f469012711ba9333cbcbc3bf6b3fd493308d77a7d61 https://snapshot.debian.org/file/f3963e54c2f1e13bbc25344d1722360f624c2c08
+
+ubuntu 1:10.6p2-1ubuntu1 openssh_10.6p2-1ubuntu1.dsc 78e0d1f9263932f888fdee280e3f4938a16ab5321f3b4544f24542196483487b https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/openssh/1:10.6p2-1ubuntu1/openssh_10.6p2-1ubuntu1.dsc
+ubuntu 1:10.6p2-1ubuntu1 openssh_10.6p2-1ubuntu1.debian.tar.xz 3ff6975f43a0882cf33a880135ca786614d7c62ca9af4deb6349740963e3bd2c https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/openssh/1:10.6p2-1ubuntu1/openssh_10.6p2-1ubuntu1.debian.tar.xz
+ubuntu 1:10.6p2-1ubuntu1 openssh_10.6p2.orig.tar.xz 20e8db19f30863121a539f469012711ba9333cbcbc3bf6b3fd493308d77a7d61 https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/openssh/1:10.6p2-1ubuntu1/openssh_10.6p2.orig.tar.xz

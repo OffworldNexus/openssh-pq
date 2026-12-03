@@ -1,0 +1,279 @@
+#!/bin/sh
+# ssh-pq-migrate - rename OpenSSH 10.4/10.5 experimental ML-DSA-44+Ed25519
+# keys ("ssh-mldsa44-ed25519@openssh.com") to the OpenSSH 10.6+ names
+# ("ssh-mldsa44-ed25519"). Key material is unchanged; key matching
+# (authorized_keys, known_hosts) compares key material and keeps working.
+# SHA256 fingerprints DO change, because they hash the key blob, which
+# includes the type name: update pinned fingerprints and SSHFP DNS records.
+#
+# Part of openssh-pq (https://github.com/OffworldNexus/openssh-pq).
+# SPDX-License-Identifier: BSD-2-Clause
+
+set -u
+
+PROG=ssh-pq-migrate
+OLD=ssh-mldsa44-ed25519@openssh.com
+NEW=ssh-mldsa44-ed25519
+OLD_CERT=ssh-mldsa44-ed25519-cert-v01@openssh.com
+NEW_CERT=ssh-mldsa44-ed25519-cert
+# Length-prefixed type names as they appear at the start of a key blob.
+OLD_LEN=31 # strlen("ssh-mldsa44-ed25519@openssh.com")
+NEW_LEN_OCT='\000\000\000\023' # 19 = strlen("ssh-mldsa44-ed25519")
+
+DRY_RUN=0
+QUIET=0
+BACKUP_SUFFIX=.pre-pq-migrate
+SYSTEM=0
+SSH_KEYGEN=${SSH_KEYGEN:-ssh-keygen}
+
+changed=0
+pending=0
+failed=0
+
+usage() {
+	cat <<EOF
+Usage: $PROG [options] [PATH...]
+
+Rewrite keys and configuration written by OpenSSH 10.4/10.5 for the
+experimental "$OLD" key type to the
+OpenSSH 10.6+ name "$NEW". The key material is
+identical; only the name changes. Fingerprints change (they cover the
+name): update SSHFP records and anything that pins a fingerprint.
+
+With no PATH, migrates ~/.ssh (or /etc/ssh with --system). A PATH may be a
+file or a directory (scanned non-recursively, plus *.d/ sub-directories).
+
+Handles:
+  *.pub, authorized_keys*, known_hosts*   public key lines are re-encoded
+  private keys (openssh-key-v1)           rewritten with ssh-keygen -p when
+                                          unencrypted; encrypted keys are
+                                          listed (they keep working, convert
+                                          them with: ssh-keygen -p -f KEY)
+  ssh_config, sshd_config, config, *.conf algorithm names are replaced
+  *-cert.pub                              reported only: certificates are
+                                          signed over the old name and must be
+                                          re-issued by their CA
+
+Options:
+  -n, --dry-run        report what would change, change nothing
+  -s, --system         default to /etc/ssh instead of ~/.ssh
+  -b, --backup SUFFIX  backup suffix (default: $BACKUP_SUFFIX, "" = none)
+  -q, --quiet          only print problems
+  -h, --help           this help
+
+Exit status: 0 nothing left to do, 1 error, 2 items need manual action.
+EOF
+}
+
+say() { [ "$QUIET" = 1 ] || printf '%s\n' "$*"; }
+warn() { printf '%s: %s\n' "$PROG" "$*" >&2; }
+
+while [ $# -gt 0 ]; do
+	case $1 in
+	-n | --dry-run) DRY_RUN=1 ;;
+	-s | --system) SYSTEM=1 ;;
+	-b | --backup)
+		[ $# -ge 2 ] || { usage >&2; exit 1; }
+		BACKUP_SUFFIX=$2
+		shift
+		;;
+	-q | --quiet) QUIET=1 ;;
+	-h | --help) usage; exit 0 ;;
+	--) shift; break ;;
+	-*) warn "unknown option: $1"; usage >&2; exit 1 ;;
+	*) break ;;
+	esac
+	shift
+done
+
+if [ $# -eq 0 ]; then
+	if [ "$SYSTEM" = 1 ]; then
+		set -- /etc/ssh
+	else
+		set -- "${HOME:?}/.ssh"
+	fi
+fi
+
+# Replace FILE's contents with TMP's, keeping inode, owner and mode.
+commit() {
+	_file=$1 _tmp=$2
+	if [ -n "$BACKUP_SUFFIX" ] && ! cp -p -- "$_file" "$_file$BACKUP_SUFFIX"; then
+		warn "$_file: cannot write backup, left unchanged"
+		failed=$((failed + 1))
+		rm -f -- "$_tmp"
+		return 1
+	fi
+	if ! cat -- "$_tmp" >"$_file"; then
+		warn "$_file: write failed (backup: $_file$BACKUP_SUFFIX)"
+		failed=$((failed + 1))
+		rm -f -- "$_tmp"
+		return 1
+	fi
+	rm -f -- "$_tmp"
+	changed=$((changed + 1))
+}
+
+mktmp() { mktemp "${TMPDIR:-/tmp}/$PROG.XXXXXX"; }
+
+# Re-encode one base64 key blob from the old type name to the new one.
+# Prints the new blob, or nothing if the blob does not start with OLD.
+reencode_blob() {
+	_hdr=$(printf '%s' "$1" | base64 -d 2>/dev/null | head -c $((OLD_LEN + 4)) | od -An -c | tr -d ' \n')
+	# od -c renders the 4-byte length 31 as "\0\0\0037" (octal 037).
+	[ "$_hdr" = '\0\0\0037'"$OLD" ] || return 0
+	{
+		printf "$NEW_LEN_OCT%s" "$NEW"
+		printf '%s' "$1" | base64 -d | tail -c +$((OLD_LEN + 5))
+	} | base64 | tr -d '\n'
+}
+
+# Public key text: *.pub, authorized_keys, known_hosts.
+migrate_pubkey_file() {
+	_f=$1
+	grep -q -e "$OLD" -e "$OLD_CERT" -- "$_f" 2>/dev/null || return 0
+	if grep -q -e "$OLD_CERT" -- "$_f"; then
+		warn "$_f: contains $OLD_CERT certificate(s); re-issue them with your CA (ssh-keygen -s) after upgrading"
+		pending=$((pending + 1))
+	fi
+	grep -q -e "$OLD[ 	]" -- "$_f" || return 0
+	_tmp=$(mktmp) || { failed=$((failed + 1)); return 1; }
+	_n=0 _bad=0
+	while IFS= read -r _line || [ -n "$_line" ]; do
+		case $_line in
+		*"$OLD "* | *"$OLD	"*)
+			_blob=$(printf '%s\n' "$_line" | sed -n "s/.*$OLD[ 	][ 	]*\([A-Za-z0-9+\/=][A-Za-z0-9+\/=]*\).*/\1/p")
+			_newblob=
+			[ -n "$_blob" ] && _newblob=$(reencode_blob "$_blob")
+			if [ -n "$_newblob" ]; then
+				_line=$(printf '%s\n' "$_line" | sed "s|$OLD\([ 	][ 	]*\)$_blob|$NEW\1$_newblob|")
+				_n=$((_n + 1))
+			else
+				_bad=$((_bad + 1))
+			fi
+			;;
+		esac
+		printf '%s\n' "$_line"
+	done <"$_f" >"$_tmp"
+	if [ "$_bad" -gt 0 ]; then
+		warn "$_f: $_bad line(s) mention $OLD but could not be decoded; left unchanged"
+		failed=$((failed + 1))
+		rm -f -- "$_tmp"
+		return 1
+	fi
+	if [ "$DRY_RUN" = 1 ]; then
+		say "would rename $_n key(s) in $_f"
+		rm -f -- "$_tmp"
+		pending=$((pending + 1))
+		return 0
+	fi
+	commit "$_f" "$_tmp" && say "renamed $_n key(s) in $_f"
+}
+
+# openssh-key-v1 private keys: the public key in the (always cleartext)
+# header tells us the type; the private section may be encrypted.
+migrate_private_key() {
+	_f=$1
+	base64 -d 2>/dev/null <<EOF | grep -a -q -e "$OLD" || return 0
+$(sed -e '/^-----/d' -- "$_f")
+EOF
+	# Bytes 16..23 of the decoded key: uint32 length + cipher name.
+	_cipher=$(sed -e '/^-----/d' -- "$_f" | base64 -d 2>/dev/null | head -c 23 | tail -c 8 | od -An -c | tr -d ' \n')
+	if [ "$_cipher" != '\0\0\0004none' ]; then
+		warn "$_f: encrypted $OLD private key; it keeps working, convert it with: ssh-keygen -p -f '$_f'"
+		pending=$((pending + 1))
+		return 0
+	fi
+	if [ "$DRY_RUN" = 1 ]; then
+		say "would rewrite private key $_f"
+		pending=$((pending + 1))
+		return 0
+	fi
+	if [ -n "$BACKUP_SUFFIX" ] && ! cp -p -- "$_f" "$_f$BACKUP_SUFFIX"; then
+		warn "$_f: cannot write backup, left unchanged"
+		failed=$((failed + 1))
+		return 1
+	fi
+	# ssh-keygen refuses group/world-readable keys and rewrites the file
+	# with mode 0600: run it on 0600 and restore owner and mode afterwards.
+	_owner=$(stat -c %u:%g -- "$_f") _mode=$(stat -c %a -- "$_f")
+	chmod 600 -- "$_f" || true
+	if ! "$SSH_KEYGEN" -q -p -P '' -N '' -f "$_f" >/dev/null 2>&1; then
+		chmod "$_mode" -- "$_f" || true
+		warn "$_f: ssh-keygen could not rewrite it (needs OpenSSH 10.6 from openssh-pq; backup: $_f$BACKUP_SUFFIX)"
+		failed=$((failed + 1))
+		return 1
+	fi
+	chown "$_owner" -- "$_f" 2>/dev/null || true
+	chmod "$_mode" -- "$_f" || true
+	if base64 -d 2>/dev/null <<EOF | grep -a -q -e "$OLD"
+$(sed -e '/^-----/d' -- "$_f")
+EOF
+	then
+		warn "$_f: still uses $OLD after ssh-keygen -p (backup: $_f$BACKUP_SUFFIX)"
+		failed=$((failed + 1))
+		return 1
+	fi
+	changed=$((changed + 1))
+	say "rewrote private key $_f"
+}
+
+# ssh_config / sshd_config: plain algorithm-name substitution. Certificate
+# names first, as the plain name is not a substring of it but keep the
+# order obvious.
+migrate_config_file() {
+	_f=$1
+	grep -q -e "$OLD" -e "$OLD_CERT" -- "$_f" 2>/dev/null || return 0
+	_tmp=$(mktmp) || { failed=$((failed + 1)); return 1; }
+	sed -e "s/$OLD_CERT/$NEW_CERT/g" -e "s/$OLD/$NEW/g" -- "$_f" >"$_tmp"
+	if [ "$DRY_RUN" = 1 ]; then
+		say "would rename algorithm names in $_f"
+		rm -f -- "$_tmp"
+		pending=$((pending + 1))
+		return 0
+	fi
+	commit "$_f" "$_tmp" && say "renamed algorithm names in $_f"
+}
+
+migrate_file() {
+	_f=$1
+	[ -f "$_f" ] && [ ! -L "$_f" ] || return 0
+	case $_f in
+	*"$BACKUP_SUFFIX") [ -n "$BACKUP_SUFFIX" ] && return 0 ;;
+	esac
+	if head -n 1 -- "$_f" 2>/dev/null | grep -q '^-----BEGIN OPENSSH PRIVATE KEY-----'; then
+		migrate_private_key "$_f"
+		return
+	fi
+	case ${_f##*/} in
+	*-cert.pub | *.pub | authorized_keys* | known_hosts* | ssh_known_hosts*)
+		migrate_pubkey_file "$_f" ;;
+	ssh_config | sshd_config | config | *.conf)
+		migrate_config_file "$_f" ;;
+	*) # Unknown file name: treat as key list if it looks like one.
+		if grep -q -e "$OLD[ 	][A-Za-z0-9+/]" -- "$_f" 2>/dev/null; then
+			migrate_pubkey_file "$_f"
+		fi
+		;;
+	esac
+}
+
+for p in "$@"; do
+	if [ -d "$p" ]; then
+		for f in "$p"/* "$p"/*.d/*; do
+			[ -e "$f" ] && migrate_file "$f"
+		done
+	elif [ -e "$p" ]; then
+		migrate_file "$p"
+	else
+		warn "$p: no such file or directory"
+		failed=$((failed + 1))
+	fi
+done
+
+if [ "$failed" -gt 0 ]; then
+	exit 1
+elif [ "$pending" -gt 0 ]; then
+	exit 2
+fi
+[ "$changed" -gt 0 ] || say "nothing to migrate"
+exit 0

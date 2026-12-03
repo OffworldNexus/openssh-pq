@@ -1,6 +1,7 @@
 # openssh-pq
 
 OpenSSH 10.6 for Linux releases that still ship an older one.
+**Landing page: https://offworldnexus.github.io/openssh-pq/**
 
 OpenSSH 10.6 is the first release where a whole SSH session can be
 post-quantum:

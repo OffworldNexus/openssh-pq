@@ -11,6 +11,7 @@ license = "BSD-2-Clause"
 [links]
 repository = "https://github.com/OffworldNexus/openssh-pq"
 documentation = "https://github.com/OffworldNexus/openssh-pq/blob/develop/docs/install.md"
+homepage = "https://offworldnexus.github.io/openssh-pq/"
 
 [brand]
 primary = "#0b111c"

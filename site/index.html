@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>openssh-pq: post-quantum OpenSSH 10.6 for Debian and Ubuntu</title>
+<meta name="description" content="OpenSSH 10.6 with hybrid post-quantum key exchange (ML-KEM) and host/user keys (ML-DSA), rebuilt from Debian's and Ubuntu's own packaging for Debian 12/13 and Ubuntu 22.04 to 26.10.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b111c'/%3E%3Cpath d='M18 22l12 10-12 10' stroke='%23f4efe3' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M34 44h12' stroke='%23b14d1c' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+	--night: #0b111c; --night-2: #121a29; --night-3: #1b2538;
+	--sun: #b14d1c; --sun-soft: #d9733f;
+	--paper: #f4efe3; --paper-2: #ebe4d3;
+	--ink: #1d2430; --muted: #5d6572; --line: #d8cfbb;
+	--ok: #2f7d4f; --warn: #a8581b;
+	--mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+	--sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font: 17px/1.6 var(--sans); color: var(--ink); background: var(--paper); }
+a { color: var(--sun); text-underline-offset: 2px; }
+a:hover { color: var(--sun-soft); }
+code, pre, kbd { font-family: var(--mono); font-size: .9em; }
+:not(pre) > code { background: var(--paper-2); padding: .1em .35em; border-radius: 4px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+/* header + hero */
+header.top { background: var(--night); color: var(--paper); position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--night-3); }
+header.top .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
+header.top .brand { font-weight: 700; letter-spacing: .02em; color: var(--paper); text-decoration: none; display: flex; align-items: center; gap: 10px; }
+header.top .brand span { color: var(--sun-soft); }
+header.top nav { margin-left: auto; display: flex; gap: 20px; font-size: .92rem; }
+header.top nav a { color: #c9c3b5; text-decoration: none; }
+header.top nav a:hover { color: var(--paper); }
+@media (max-width: 760px) { header.top nav a:not(.gh) { display: none; } }
+
+.hero { background: radial-gradient(1200px 500px at 85% -10%, #2a1a14 0%, transparent 60%), var(--night); color: var(--paper); padding: 72px 0 84px; }
+.hero h1 { font-size: clamp(2rem, 4.6vw, 3.3rem); line-height: 1.12; margin: 0 0 18px; letter-spacing: -.01em; }
+.hero h1 em { font-style: normal; color: var(--sun-soft); }
+.hero p.lead { font-size: 1.2rem; color: #d7d0c0; max-width: 720px; margin: 0 0 30px; }
+.hero .pills { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 34px; }
+.pill { border: 1px solid #39445a; border-radius: 999px; padding: 4px 12px; font-size: .85rem; color: #d7d0c0; font-family: var(--mono); }
+.pill b { color: var(--sun-soft); font-weight: 600; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-block; padding: 11px 20px; border-radius: 10px; font-weight: 600; text-decoration: none; }
+.btn.primary { background: var(--sun); color: #fff; }
+.btn.primary:hover { background: var(--sun-soft); color: #fff; }
+.btn.ghost { border: 1px solid #4a556b; color: var(--paper); }
+.btn.ghost:hover { border-color: var(--paper); color: var(--paper); }
+
+/* sections */
+section { padding: 72px 0; border-bottom: 1px solid var(--line); }
+section h2 { font-size: 2rem; margin: 0 0 8px; letter-spacing: -.01em; }
+section h2 + p.sub { color: var(--muted); margin: 0 0 32px; font-size: 1.08rem; }
+section h3 { font-size: 1.2rem; margin: 34px 0 10px; }
+.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.card { background: #fffdf8; border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+.card h4 { margin: 0 0 6px; font-size: 1.05rem; }
+.card p { margin: 0; color: var(--muted); font-size: .96rem; }
+.card .k { font-family: var(--mono); font-size: .82rem; color: var(--sun); display: block; margin-bottom: 8px; }
+
+table { width: 100%; border-collapse: collapse; font-size: .95rem; background: #fffdf8; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--paper-2); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+.tag { font-size: .78rem; padding: 2px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
+.tag.no { background: #f6dfd2; color: #8a3a12; }
+.tag.part { background: #f3e9cf; color: #7a5a12; }
+.tag.yes { background: #d8ecdf; color: #1f5f38; }
+.scroll { overflow-x: auto; }
+
+/* code */
+pre { position: relative; background: var(--night); color: #e8e2d4; border-radius: 12px; padding: 18px 20px; overflow-x: auto; line-height: 1.55; margin: 12px 0 18px; }
+pre .c { color: #8b93a3; }
+pre .p { color: var(--sun-soft); user-select: none; }
+.copy { position: absolute; top: 10px; right: 10px; background: var(--night-3); color: #c9c3b5; border: 1px solid #39445a; border-radius: 7px; font: 600 .75rem var(--sans); padding: 4px 9px; cursor: pointer; }
+.copy:hover { color: var(--paper); border-color: var(--paper); }
+
+/* tabs */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; }
+.tabs button { font: 600 .92rem var(--sans); border: 1px solid var(--line); background: #fffdf8; color: var(--ink); border-radius: 10px 10px 0 0; padding: 9px 14px; cursor: pointer; border-bottom-color: transparent; }
+.tabs button[aria-selected="true"] { background: var(--night); color: var(--paper); border-color: var(--night); }
+.tabpanel { border: 1px solid var(--line); border-radius: 0 12px 12px 12px; background: #fffdf8; padding: 8px 22px 18px; }
+.tabpanel[hidden] { display: none; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: .9rem; color: var(--muted); margin: 14px 0 4px; }
+.meta b { color: var(--ink); font-family: var(--mono); font-weight: 600; }
+
+.note { border-left: 4px solid var(--sun); background: #fbf1e6; padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 18px 0; font-size: .96rem; }
+.note.ok { border-color: var(--ok); background: #e9f3ec; }
+.note.status { border-color: #7a8aa8; background: #eceff5; }
+ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+ol.steps > li { counter-increment: s; position: relative; padding: 0 0 6px 46px; margin-bottom: 18px; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--night); color: var(--paper); display: grid; place-items: center; font-weight: 700; font-size: .9rem; }
+ol.steps > li > strong:first-child { display: block; margin-bottom: 2px; }
+details { background: #fffdf8; border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 8px; }
+ul.sources { columns: 2 320px; padding-left: 18px; }
+ul.sources li { break-inside: avoid; margin-bottom: 8px; }
+footer { background: var(--night); color: #a9a395; padding: 40px 0; font-size: .9rem; }
+footer a { color: #d7d0c0; }
+</style>
+</head>
+<body>
+
+<header class="top">
+	<div class="wrap">
+		<a class="brand" href="#top"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1b2538"/><path d="M18 22l12 10-12 10" stroke="#f4efe3" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 44h12" stroke="#b14d1c" stroke-width="6" stroke-linecap="round"/></svg><span style="color:inherit">openssh<span>-pq</span></span></a>
+		<nav>
+			<a href="#why">Why</a>
+			<a href="#install">Install</a>
+			<a href="#keys">Keys</a>
+			<a href="#safety">Safety</a>
+			<a href="#sources">Sources</a>
+			<a class="gh" href="https://github.com/OffworldNexus/openssh-pq">GitHub →</a>
+		</nav>
+	</div>
+</header>
+
+<div class="hero" id="top">
+	<div class="wrap">
+		<h1>Post-quantum SSH for the servers you already run.<br><em>OpenSSH 10.6 for Debian and Ubuntu.</em></h1>
+		<p class="lead">Your distribution's own OpenSSH packaging, rebuilt with OpenSSH 10.6 for Debian 12/13 and Ubuntu 22.04 to 26.10. It adds hybrid post-quantum key exchange and post-quantum host and user keys. The packages replace the stock ones on a normal <code style="background:#1b2538;color:#f4efe3">apt upgrade</code>, and every release is tested by upgrading a live server.</p>
+		<div class="pills">
+			<span class="pill">kex <b>mlkem768x25519-sha256</b></span>
+			<span class="pill">keys <b>ssh-mldsa44-ed25519</b></span>
+			<span class="pill">Debian 12 · 13</span>
+			<span class="pill">Ubuntu 22.04 · 24.04 · 26.04 · 26.10</span>
+		</div>
+		<div class="cta">
+			<a class="btn primary" href="#install">Install</a>
+			<a class="btn ghost" href="#keys">Key recommendations</a>
+			<a class="btn ghost" href="#why">Why this exists</a>
+		</div>
+	</div>
+</div>
+
+<main>
+
+<section id="why">
+	<div class="wrap">
+		<h2>Why this exists</h2>
+		<p class="sub">Encrypted traffic recorded today can be decrypted later, once large enough quantum computers exist.</p>
+
+		<div class="grid">
+			<div class="card"><span class="k">store now, decrypt later</span><h4>Recorded sessions can be decrypted later</h4><p>The privacy of an SSH session depends entirely on its key exchange. Anyone who records the traffic today can decrypt it later with a cryptographically relevant quantum computer. The OpenSSH project expects those around the mid-2030s, with estimates between 5 and 20 years.</p></div>
+			<div class="card"><span class="k">key exchange</span><h4>ML-KEM, the default since OpenSSH 10.0</h4><p><code>mlkem768x25519-sha256</code> combines ML-KEM-768 (NIST FIPS 203) with X25519. OpenSSH 10.1 and later warn on every connection that doesn't use a post-quantum key exchange.</p></div>
+			<div class="card"><span class="k">authentication</span><h4>ML-DSA signatures, enabled in 10.6</h4><p><code>ssh-mldsa44-ed25519</code> combines ML-DSA-44 (NIST FIPS 204) with Ed25519 for host and user keys. OpenSSH 10.4 introduced it as an experiment, and 10.6 (October 2026) enabled it under its IANA name.</p></div>
+			<div class="card"><span class="k">the gap</span><h4>Stable releases lag behind</h4><p>LTS releases keep the OpenSSH they shipped with, plus security fixes. Ubuntu 22.04 has no post-quantum key exchange by default, and no stable Debian or Ubuntu release has the final ML-DSA keys yet.</p></div>
+		</div>
+
+		<h3>Where each release stands</h3>
+		<div class="scroll"><table>
+			<thead><tr><th>Release</th><th>Stock OpenSSH</th><th>Post-quantum key exchange</th><th>Post-quantum keys</th><th>openssh-pq</th></tr></thead>
+			<tbody>
+				<tr><td>Debian 12 bookworm</td><td><code>9.2p1</code></td><td><span class="tag part">sntrup761 only</span></td><td><span class="tag no">no</span></td><td><code>1:10.6p2-1~pq12+1</code></td></tr>
+				<tr><td>Debian 13 trixie</td><td><code>10.0p1</code></td><td><span class="tag yes">ML-KEM</span></td><td><span class="tag no">no</span></td><td><code>1:10.6p2-1~pq13+1</code></td></tr>
+				<tr><td>Ubuntu 22.04 jammy</td><td><code>8.9p1</code></td><td><span class="tag no">not by default</span></td><td><span class="tag no">no</span></td><td><code>1:10.6p2-1ubuntu1~pq22.04.1</code></td></tr>
+				<tr><td>Ubuntu 24.04 noble</td><td><code>9.6p1</code></td><td><span class="tag part">sntrup761 only</span></td><td><span class="tag no">no</span></td><td><code>1:10.6p2-1ubuntu1~pq24.04.1</code></td></tr>
+				<tr><td>Ubuntu 26.04 resolute</td><td><code>10.2p1</code></td><td><span class="tag yes">ML-KEM</span></td><td><span class="tag no">no</span></td><td><code>1:10.6p2-1ubuntu1~pq26.04.1</code></td></tr>
+				<tr><td>Ubuntu 26.10 stonking</td><td><code>10.5p1</code></td><td><span class="tag yes">ML-KEM</span></td><td><span class="tag part">experimental name</span></td><td><code>1:10.6p2-1ubuntu1~pq26.10.1</code></td></tr>
+			</tbody>
+		</table></div>
+		<p style="color:var(--muted);font-size:.92rem;margin-top:12px">Both algorithms are hybrids: an attacker has to break the classical <em>and</em> the post-quantum half. <code>sntrup761x25519</code> (the default from OpenSSH 9.0) is also post-quantum, but it isn't a NIST standard. Enterprise Linux, Fedora and Amazon Linux are in progress.</p>
+
+		<h3>What we change</h3>
+		<p>Packages are built from Debian's and Ubuntu's own 10.6 source packages, so PAM, SELinux, systemd units, Ubuntu's socket activation, debconf and the config layout all behave as your distribution intends. We change only three things:</p>
+		<ol class="steps">
+			<li><strong>Keys with the old experimental names keep loading.</strong> OpenSSH 10.4 and 10.5 named the algorithm <code>ssh-mldsa44-ed25519@openssh.com</code>, and stock 10.6 refuses those keys. The key material is identical, so our build reads the old name from files. Config, negotiation and signatures stay strict.</li>
+			<li><strong><code>ssh-pq-migrate</code></strong> rewrites keys, <code>authorized_keys</code>, <code>known_hosts</code> and configs to the new names, keeping backups.</li>
+			<li><strong>An upgrade can't lock you out.</strong> The server package migrates <code>/etc/ssh</code>, then checks the new configuration with the new <code>sshd</code>. If the check fails, it stops <em>before</em> restarting and leaves the running server as it was.</li>
+		</ol>
+	</div>
+</section>
+
+<section id="install">
+	<div class="wrap">
+		<h2>Install</h2>
+		<p class="sub">Pick your release. Each one has its own build, published in its own suite of the Offworld Nexus apt repository.</p>
+
+		<div class="note">Upgrading a server you only reach over SSH? <strong>Keep a second session open</strong> until you've confirmed you can log in again. Sessions that are already open survive the upgrade; we test that.</div>
+		<div class="note status" id="status-note"><strong>Rollout:</strong> the per-release apt suites are being enabled. If <code>apt-cache policy openssh-server</code> doesn't show a <code>~pq</code> version yet, use the amd64 packages from the <a href="https://github.com/OffworldNexus/openssh-pq/releases/tag/10.6p2-pq1">GitHub release</a>: <code>sudo apt install ./openssh-*.deb</code> in the unpacked tarball for your release.</div>
+
+		<h3>Automatic setup</h3>
+		<p><code>install.sh</code> detects your release and adds the Offworld Nexus repository with its signing key, including your release's own suite. Then upgrade:</p>
+<pre><span class="p">$ </span>curl -fsSL https://offworld-nexus.app/install.sh | sudo sh
+<span class="p">$ </span>sudo apt upgrade</pre>
+		<p style="color:var(--muted);font-size:.94rem">Use <code>apt upgrade</code>, not <code>apt-get upgrade</code>: OpenSSH 10 adds a new dependency (<code>openssh-common</code>), and <code>apt-get upgrade</code> holds packages back when they need one. <code>install.sh --dry-run</code> shows every change it would make, and <code>--uninstall</code> removes them.</p>
+
+		<h3>Manual setup, per release</h3>
+		<div class="tabs" role="tablist" aria-label="Release">
+			<button role="tab" aria-selected="true" data-tab="bookworm">Debian 12</button>
+			<button role="tab" aria-selected="false" data-tab="trixie">Debian 13</button>
+			<button role="tab" aria-selected="false" data-tab="jammy">Ubuntu 22.04</button>
+			<button role="tab" aria-selected="false" data-tab="noble">Ubuntu 24.04</button>
+			<button role="tab" aria-selected="false" data-tab="resolute">Ubuntu 26.04</button>
+			<button role="tab" aria-selected="false" data-tab="stonking">Ubuntu 26.10</button>
+		</div>
+		<div id="panels"></div>
+
+		<h3>Check that it worked</h3>
+<pre><span class="c"># the version</span>
+<span class="p">$ </span>ssh -V
+OpenSSH_10.6p2 ...
+
+<span class="c"># what a connection negotiates (key exchange and host key)</span>
+<span class="p">$ </span>ssh -v yourserver true 2&gt;&amp;1 | grep 'kex: algorithm\|host key algorithm'
+debug1: kex: algorithm: mlkem768x25519-sha256
+debug1: kex: host key algorithm: ssh-mldsa44-ed25519
+
+<span class="c"># on the server: the post-quantum host key exists and is loaded</span>
+<span class="p">$ </span>sudo sshd -T | grep -i '^hostkey .*mldsa'</pre>
+		<p>The key exchange is post-quantum as soon as both ends run OpenSSH 9.9 or later. Host and user keys need the extra steps in <a href="#keys">Keys</a>.</p>
+	</div>
+</section>
+
+<section id="keys">
+	<div class="wrap">
+		<h2>Generating and updating keys</h2>
+		<p class="sub">The key exchange switches over by itself. Host and user keys need a few deliberate steps, in this order.</p>
+
+		<h3>1. Server: the post-quantum host key</h3>
+		<p>On upgrade the server package creates <code>/etc/ssh/ssh_host_mldsa44_ed25519_key</code> and keeps every existing host key. If your <code>sshd_config</code> lists <code>HostKey</code> lines explicitly, the new key isn't loaded until you add it:</p>
+<pre><span class="c"># only if you have explicit HostKey lines</span>
+<span class="p">$ </span>sudo ssh-keygen -t mldsa44-ed25519 -N '' -f /etc/ssh/ssh_host_mldsa44_ed25519_key   <span class="c"># if missing</span>
+<span class="p">$ </span>echo 'HostKey /etc/ssh/ssh_host_mldsa44_ed25519_key' | sudo tee /etc/ssh/sshd_config.d/50-pq-hostkey.conf
+<span class="p">$ </span>sudo sshd -t &amp;&amp; sudo systemctl reload ssh</pre>
+		<p><strong>Don't remove the old host keys.</strong> Clients that only know your Ed25519 or ECDSA key would get a "host key changed" error.</p>
+
+		<h3>2. Clients: learn the new host key, then prefer it</h3>
+		<p>A client that already knows your server keeps using the classical host key: OpenSSH prefers algorithms it already has keys for, and puts ML-DSA last by default. Switch in two steps.</p>
+		<ol class="steps">
+			<li><strong>Learn the key.</strong> When the server has new host keys, OpenSSH clients (8.5 and later) add them to <code>known_hosts</code> automatically, as long as the default <code>known_hosts</code> files are used (<code>UpdateHostKeys</code>). To force it:
+<pre><span class="p">$ </span>ssh -o UpdateHostKeys=yes yourserver true
+<span class="c"># Learned new hostkey: MLDSA44-ED25519 SHA256:...</span></pre></li>
+			<li><strong>Prefer it</strong>, once the key is in <code>known_hosts</code>. In <code>~/.ssh/config</code> (or <code>/etc/ssh/ssh_config.d/</code>):
+<pre>Host *
+    HostKeyAlgorithms ^ssh-mldsa44-ed25519-cert,ssh-mldsa44-ed25519</pre>
+			Doing this <em>before</em> step 1 gives a host key verification failure, because the client asks for a key it hasn't seen. The <code>^</code> puts ML-DSA first and keeps every other algorithm as a fallback.</li>
+		</ol>
+		<p>SSHFP DNS records have no algorithm number for ML-DSA yet (<code>ssh-keygen -r</code> skips these keys), so keep the SSHFP records of your classical host keys. If you pin fingerprints elsewhere, add the new key's: <code>ssh-keygen -lf /etc/ssh/ssh_host_mldsa44_ed25519_key.pub</code>.</p>
+
+		<h3>3. Users: a post-quantum key next to your current one</h3>
+<pre><span class="p">$ </span>ssh-keygen -t mldsa44-ed25519 -C "$USER@$(hostname) $(date +%F)"
+<span class="c">#   -> ~/.ssh/id_mldsa44_ed25519, which ssh tries automatically. Use a passphrase.</span>
+<span class="p">$ </span>ssh-copy-id -i ~/.ssh/id_mldsa44_ed25519.pub yourserver
+<span class="p">$ </span>ssh -o PubkeyAcceptedAlgorithms=ssh-mldsa44-ed25519 -i ~/.ssh/id_mldsa44_ed25519 yourserver true</pre>
+		<ul>
+			<li><strong>Keep your Ed25519 key</strong> until every server you use runs OpenSSH 10.6. Older servers don't know the new type and just skip it.</li>
+			<li>Once all your servers accept the new key, <strong>remove the classical keys from <code>authorized_keys</code></strong>. Until then an attacker with a quantum computer could still forge a login with them.</li>
+			<li>The keys are bigger (about 1.8 kB public, 4 kB private). That's no problem for <code>authorized_keys</code>, <code>ssh-agent</code> or <code>ssh-copy-id</code>.</li>
+			<li>Hardware-backed keys (<code>-sk</code>, FIDO) have no post-quantum variant yet. If you depend on them, keep them for now and add a post-quantum key alongside.</li>
+		</ul>
+
+		<h3>4. Certificates (optional)</h3>
+		<p>OpenSSH 10.6p2 can use an ML-DSA key as the certificate authority. A new post-quantum CA lets you replace per-user <code>authorized_keys</code> management in one go:</p>
+<pre><span class="p">$ </span>ssh-keygen -t mldsa44-ed25519 -f user_ca -C "user CA $(date +%Y)"
+<span class="p">$ </span>ssh-keygen -s user_ca -I alice -n alice -V +52w ~/.ssh/id_mldsa44_ed25519.pub
+<span class="c"># server: TrustedUserCAKeys /etc/ssh/user_ca.pub</span></pre>
+		<p>Every certificate is only as strong as the CA that signs it: a classical CA signing post-quantum keys doesn't give you post-quantum authentication.</p>
+
+		<h3>5. Enforce it (when every client is ready)</h3>
+		<p>Once all your clients run 10.6 and have post-quantum keys, you can refuse everything else. <strong>Older clients are locked out</strong>, so do this last and keep a console open:</p>
+<pre><span class="c"># /etc/ssh/sshd_config.d/10-pq-only.conf</span>
+KexAlgorithms mlkem768x25519-sha256
+HostKeyAlgorithms ssh-mldsa44-ed25519,ssh-mldsa44-ed25519-cert
+PubkeyAcceptedAlgorithms ssh-mldsa44-ed25519,ssh-mldsa44-ed25519-cert
+CASignatureAlgorithms ssh-mldsa44-ed25519</pre>
+		<p>Check with <code>sudo sshd -t</code> before <code>systemctl reload ssh</code>.</p>
+
+		<h3>Keys made with OpenSSH 10.4 or 10.5 (Ubuntu 26.10)</h3>
+		<p>Those keys use the experimental name <code>ssh-mldsa44-ed25519@openssh.com</code>. openssh-pq still reads them, and the server package migrates <code>/etc/ssh</code> during the upgrade. For your own files:</p>
+<pre><span class="p">$ </span>ssh-pq-migrate --dry-run      <span class="c"># what would change in ~/.ssh</span>
+<span class="p">$ </span>ssh-pq-migrate                <span class="c"># rewrite, keeping *.pre-pq-migrate backups</span>
+<span class="p">$ </span>ssh-keygen -p -f ~/.ssh/id_mldsa44_ed25519   <span class="c"># for passphrase-protected keys</span></pre>
+		<p>The key material doesn't change, but the <strong>fingerprints do</strong>, because the fingerprint covers the name. Update any pinned fingerprints. Certificates of these keys need to be re-issued. A stock 10.5 client can't use ML-DSA with a 10.6 server. It falls back to the user's other keys, which is another reason to keep one until every machine runs 10.6.</p>
+	</div>
+</section>
+
+<section id="safety">
+	<div class="wrap">
+		<h2>Built not to break your servers</h2>
+		<p class="sub">Every release goes through the same test, starting from that release's stock OpenSSH, on amd64 and arm64.</p>
+		<div class="grid">
+			<div class="card"><span class="k">before</span><h4>A realistic server</h4><p>systemd as PID 1, with Ubuntu's socket activation where it's the default. Logins with RSA, ECDSA and Ed25519 keys and an Ed25519 CA certificate, on two ports, with SFTP and environment passing. A hand-edited <code>sshd_config</code> and a drop-in.</p></div>
+			<div class="card"><span class="k">during</span><h4><code>apt upgrade</code> with a session open</h4><p>The session that's open during the upgrade has to survive it. No package may be removed or left half-configured.</p></div>
+			<div class="card"><span class="k">after</span><h4>Nothing changed but the version</h4><p>The same units are active, the same ports listen, the host keys and effective settings are unchanged, the edited config is kept, and stock clients still log in with every key.</p></div>
+			<div class="card"><span class="k">and then</span><h4>Fully post-quantum, and reversible</h4><p>An ML-KEM + ML-DSA host key + ML-DSA user key session works. The upgraded client reaches stock servers. Downgrading to the stock packages leaves a working sshd.</p></div>
+		</div>
+		<p>A second scenario gives the server a setting OpenSSH 10 removed (<code>ssh-dss</code>). The upgrade must stop with an explanation while the old sshd keeps serving. After the config is fixed, <code>dpkg --configure -a</code> has to finish the upgrade. Details and code are in the <a href="https://github.com/OffworldNexus/openssh-pq">repository</a>.</p>
+
+		<h3>Going back</h3>
+<pre><span class="p">$ </span>sudo rm /etc/apt/sources.list.d/offworld-nexus.sources &amp;&amp; sudo apt-get update
+<span class="p">$ </span>apt-cache policy openssh-server          <span class="c"># note your release's version</span>
+<span class="p">$ </span>sudo apt install --allow-downgrades openssh-server=VERSION openssh-client=VERSION openssh-sftp-server=VERSION</pre>
+		<p>On Ubuntu 26.10, restore the <code>*.pre-pq-migrate</code> files in <code>/etc/ssh</code> first: 10.5 doesn't understand the new names.</p>
+
+		<h3>Is everything post-quantum?</h3>
+		<details><summary>The SSH session: yes, once both ends are on 10.6 with post-quantum keys</summary>
+			<p>The key exchange (ML-KEM) protects the confidentiality of the session; signatures (ML-DSA) protect authentication. With the steps in <a href="#keys">Keys</a> both are hybrid post-quantum. Enforcing it (step 5) removes the classical fallbacks.</p></details>
+		<details><summary>Getting the packages to you: not entirely, yet</summary>
+			<p>The repository is signed with a classical OpenPGP key, because the apt on these releases can't verify post-quantum signatures. The first download goes over HTTPS: Cloudflare negotiates ML-KEM with TLS clients that support it, so the download is confidential, but the server certificate is classical. Upstream release signatures (OpenSSH, Debian, Ubuntu) are classical too. None of this exposes recorded sessions; an attacker would need a quantum computer <em>at the time</em> to forge an update.</p></details>
+		<details><summary>Security updates</summary>
+			<p>With openssh-pq installed, your distribution's OpenSSH security updates no longer apply, because our version is higher. We rebuild from Debian unstable and Ubuntu's development series whenever they publish a fix. If you can't accept that dependency, use your distribution's own OpenSSH 10.6 once it ships.</p></details>
+	</div>
+</section>
+
+<section id="sources">
+	<div class="wrap">
+		<h2>Sources</h2>
+		<p class="sub">Primary references for everything on this page.</p>
+		<ul class="sources">
+			<li><a href="https://www.openssh.com/pq.html">OpenSSH: Post-Quantum Cryptography</a>: why, the timeline, store-now-decrypt-later</li>
+			<li><a href="https://www.openssh.com/txt/release-10.6">OpenSSH 10.6 release notes</a>: <code>ssh-mldsa44-ed25519</code> enabled, the experimental name dropped</li>
+			<li><a href="https://www.openssh.com/txt/release-10.0">OpenSSH 10.0 release notes</a>: <code>mlkem768x25519-sha256</code> becomes the default; DSA removed</li>
+			<li><a href="https://www.openssh.com/txt/release-10.1">OpenSSH 10.1 release notes</a>: warning on connections without post-quantum key exchange (<code>WarnWeakCrypto</code>)</li>
+			<li><a href="https://www.openssh.com/releasenotes.html">All OpenSSH release notes</a></li>
+			<li><a href="https://csrc.nist.gov/pubs/fips/203/final">NIST FIPS 203: ML-KEM</a></li>
+			<li><a href="https://csrc.nist.gov/pubs/fips/204/final">NIST FIPS 204: ML-DSA</a></li>
+			<li><a href="https://datatracker.ietf.org/doc/draft-ietf-sshm-mlkem-hybrid-kex/">IETF draft: ML-KEM hybrid key exchange for SSH</a></li>
+			<li><a href="https://datatracker.ietf.org/doc/draft-ietf-sshm-composite-sigs/">IETF draft: post-quantum composite signatures in SSH</a></li>
+			<li><a href="https://datatracker.ietf.org/doc/draft-miller-sshm-mldsa44-ed25519-composite-sigs/">draft-miller-sshm-mldsa44-ed25519-composite-sigs</a>: the construction OpenSSH implements</li>
+			<li><a href="https://www.ietf.org/archive/id/draft-ietf-pquip-pqc-engineers-14.html">IETF PQUIP: post-quantum cryptography for engineers</a></li>
+			<li><a href="https://man.openbsd.org/ssh_config">ssh_config(5)</a>: <code>HostKeyAlgorithms</code>, <code>UpdateHostKeys</code>, <code>WarnWeakCrypto</code></li>
+			<li><a href="https://tracker.debian.org/pkg/openssh">Debian openssh package tracker</a>: the source we rebuild for Debian</li>
+			<li><a href="https://launchpad.net/ubuntu/+source/openssh">Ubuntu openssh on Launchpad</a>: the source we rebuild for Ubuntu</li>
+			<li><a href="https://github.com/OffworldNexus/openssh-pq/blob/develop/packaging/sources.lock">sources.lock</a>: the exact source packages, pinned by SHA256</li>
+			<li><a href="https://github.com/OffworldNexus/openssh-pq/blob/develop/patches/0001-accept-legacy-mldsa44-ed25519-names.patch">Our only OpenSSH patch</a>: reading the experimental key names</li>
+		</ul>
+	</div>
+</section>
+
+</main>
+
+<footer>
+	<div class="wrap">
+		openssh-pq is an <a href="https://offworld-nexus.app">Offworld Nexus</a> project · <a href="https://github.com/OffworldNexus/openssh-pq">source</a> · <a href="https://github.com/OffworldNexus/openssh-pq/blob/develop/docs/maintaining.md">how it's maintained</a> · OpenSSH is developed by the <a href="https://www.openssh.com">OpenSSH project</a>; this is an independent rebuild, not affiliated with OpenSSH, Debian or Canonical.
+	</div>
+</footer>
+
+<script>
+(() => {
+	const releases = {
+		bookworm: { name: "Debian 12 bookworm", stock: "1:9.2p1-2+deb12u10", ours: "1:10.6p2-1~pq12+1",
+			notes: "Upgrades from before OpenSSH 9.8 switch sshd over to the new sshd-session layout at the very end of the upgrade. The old server keeps accepting connections until then." },
+		trixie: { name: "Debian 13 trixie", stock: "1:10.0p1-7+deb13u4", ours: "1:10.6p2-1~pq13+1",
+			notes: "Trixie already defaults to ML-KEM. The upgrade adds ML-DSA host and user keys." },
+		jammy: { name: "Ubuntu 22.04 jammy", stock: "1:8.9p1-3ubuntu0.18", ours: "1:10.6p2-1ubuntu1~pq22.04.1",
+			notes: "ssh.service stays in charge, as before: the upgrade doesn't switch jammy to socket activation. DSA host keys are left on disk but unused (OpenSSH 10 removed DSA). The upgrade stops with an explanation if your config still enables ssh-dss." },
+		noble: { name: "Ubuntu 24.04 noble", stock: "1:9.6p1-3ubuntu13.20", ours: "1:10.6p2-1ubuntu1~pq24.04.1",
+			notes: "Socket activation (ssh.socket) is kept, including extra ports from sshd_config.d." },
+		resolute: { name: "Ubuntu 26.04 resolute", stock: "1:10.2p1-2ubuntu3.8", ours: "1:10.6p2-1ubuntu1~pq26.04.1",
+			notes: "Already ML-KEM by default. The upgrade adds ML-DSA host and user keys." },
+		stonking: { name: "Ubuntu 26.10 stonking", stock: "1:10.5p1-1ubuntu3.1", ours: "1:10.6p2-1ubuntu1~pq26.10.1",
+			notes: "If you enabled the experimental ssh-mldsa44-ed25519@openssh.com keys, the upgrade renames them in /etc/ssh, keeping *.pre-pq-migrate backups, before sshd restarts. Run ssh-pq-migrate for ~/.ssh." },
+	};
+	const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+	const panels = document.getElementById("panels");
+	for (const [code, r] of Object.entries(releases)) {
+		const p = document.createElement("div");
+		p.className = "tabpanel"; p.id = "panel-" + code; p.setAttribute("role", "tabpanel");
+		if (code !== "bookworm") p.hidden = true;
+		p.innerHTML = `
+<div class="meta"><span>Release <b>${r.name}</b></span><span>stock <b>${r.stock}</b></span><span>openssh-pq <b>${r.ours}</b></span></div>
+<pre><span class="c"># 1. the repository signing key</span>
+<span class="p">$ </span>sudo install -d -m 0755 /etc/apt/keyrings
+<span class="p">$ </span>sudo curl -fsSL https://apt.offworld-nexus.app/keyring.gpg -o /etc/apt/keyrings/offworld-nexus.gpg
+
+<span class="c"># 2. the repository, with the ${esc(code)} suite</span>
+<span class="p">$ </span>sudo cp /dev/stdin /etc/apt/sources.list.d/offworld-nexus.sources &lt;&lt;'EOF'
+Types: deb
+URIs: https://apt.offworld-nexus.app
+Suites: any-distro ${esc(code)}
+Components: main
+Signed-By: /etc/apt/keyrings/offworld-nexus.gpg
+EOF
+
+<span class="c"># 3. upgrade: replaces openssh-server, openssh-client, openssh-sftp-server</span>
+<span class="p">$ </span>sudo apt-get update
+<span class="p">$ </span>apt-cache policy openssh-server     <span class="c"># Candidate: ${esc(r.ours)}</span>
+<span class="p">$ </span>sudo apt upgrade</pre>
+<p style="margin:4px 0 0;color:var(--muted);font-size:.94rem">${esc(r.notes)}</p>`;
+		panels.appendChild(p);
+	}
+	const tabs = document.querySelectorAll('.tabs button');
+	const select = code => tabs.forEach(b => {
+		const on = b.dataset.tab === code;
+		b.setAttribute("aria-selected", on);
+		document.getElementById("panel-" + b.dataset.tab).hidden = !on;
+	});
+	tabs.forEach(b => b.addEventListener("click", () => { select(b.dataset.tab); history.replaceState(null, "", "#" + b.dataset.tab); }));
+	if (releases[location.hash.slice(1)]) { select(location.hash.slice(1)); }
+	// copy buttons: copy the commands without prompts and comments
+	document.querySelectorAll("pre").forEach(pre => {
+		const btn = document.createElement("button");
+		btn.className = "copy"; btn.type = "button"; btn.textContent = "Copy";
+		btn.addEventListener("click", () => {
+			const clone = pre.cloneNode(true);
+			clone.querySelectorAll(".copy, .p").forEach(n => n.remove());
+			clone.querySelectorAll(".c").forEach(n => n.remove());
+			const text = clone.textContent.split("\n").map(l => l.replace(/\s+$/, "")).filter(l => l.trim()).join("\n");
+			navigator.clipboard.writeText(text).then(() => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy", 1400); });
+		});
+		pre.appendChild(btn);
+	});
+})();
+</script>
+</body>
+</html>

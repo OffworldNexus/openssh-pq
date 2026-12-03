@@ -35,6 +35,9 @@ Our versions sort above every stock package of the release and below the
 official `1:10.6p2-1` / `1:10.6p2-1ubuntu1`, so a later official 10.6 replaces
 ours on a distribution upgrade.
 
+Install: see [docs/install.md](docs/install.md)
+(`curl -fsSL https://offworld-nexus.app/install.sh | sudo sh && sudo apt upgrade`).
+
 Enterprise Linux (RHEL, Rocky, Alma, Oracle, CentOS Stream 8/9/10), Fedora
 44 and Amazon Linux 2023 are in progress; see `docs/maintaining.md`.
 

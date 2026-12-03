@@ -11,7 +11,7 @@ cd "$repo"
 for target in "$@"; do
 	line=$(awk -v t="$target" '$1 == t' packaging/targets)
 	[ -n "$line" ] || { echo "unknown target: $target" >&2; exit 1; }
-	read -r _ format image family suffix <<EOF
+	read -r _ format image family suffix _dist <<EOF
 $line
 EOF
 	packaging/fetch-sources.sh "$family" "build/sources/$family" >/dev/null

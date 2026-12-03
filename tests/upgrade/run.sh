@@ -16,7 +16,7 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$repo"
 line=$(awk -v t="$target" '$1 == t' packaging/targets)
 [ -n "$line" ] || { echo "unknown target $target" >&2; exit 1; }
-read -r _ format image _ _ <<EOF
+read -r _ format image _ _ _ <<EOF
 $line
 EOF
 ls "dist/$target"/*.deb >/dev/null 2>&1 || { echo "no packages in dist/$target; run scripts/build.sh $target" >&2; exit 1; }

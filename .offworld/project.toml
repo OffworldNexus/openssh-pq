@@ -1,0 +1,43 @@
+schema = 1
+slug = "openssh-pq"
+name = "openssh-pq"
+tagline = "Post-quantum OpenSSH 10.6 for the Linux releases that still ship an older one."
+description = "Rebuilds Debian's and Ubuntu's own OpenSSH 10.6 packages for their stable releases (Debian 12/13, Ubuntu 22.04 to 26.10): hybrid post-quantum key exchange (`mlkem768x25519-sha256`) and host/user keys (`ssh-mldsa44-ed25519`). Packages keep the distribution's names and replace the stock ones on a normal upgrade; every release is tested by upgrading a live server from its stock OpenSSH. Keys made with the experimental ML-DSA names of OpenSSH 10.4/10.5 keep working, and `ssh-pq-migrate` renames them."
+category = "Infrastructure"
+status = "beta"
+order = 40
+license = "BSD-2-Clause"
+
+[links]
+repository = "https://github.com/OffworldNexus/openssh-pq"
+documentation = "https://github.com/OffworldNexus/openssh-pq/blob/develop/docs/install.md"
+
+[brand]
+primary = "#0b111c"
+accent = "#b14d1c"
+background = "#f4efe3"
+
+[[packages]]
+name = "openssh-server"
+summary = "The SSH server (sshd) with post-quantum key exchange and ML-DSA host keys; migrates OpenSSH 10.4/10.5 key names on upgrade."
+formats = ["deb"]
+
+[[packages]]
+name = "openssh-client"
+summary = "ssh, scp, sftp, ssh-agent, ssh-keygen (`-t mldsa44-ed25519`) and `ssh-pq-migrate`."
+formats = ["deb"]
+
+[[packages]]
+name = "openssh-sftp-server"
+summary = "The SFTP server subsystem used by sshd."
+formats = ["deb"]
+
+[[packages]]
+name = "openssh-common"
+summary = "Files shared by the OpenSSH client and server."
+formats = ["deb"]
+
+[[packages]]
+name = "ssh"
+summary = "Metapackage installing both the OpenSSH client and server."
+formats = ["deb"]

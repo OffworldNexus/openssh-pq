@@ -1,16 +1,25 @@
 name: packages
 
 # Builds openssh-pq for every target in packaging/targets on native amd64 and
-# arm64 runners, then runs the upgrade test (stock OpenSSH -> openssh-pq ->
-# stock) for each one. Nothing is published yet: the Offworld Nexus apt
-# repository has a single "any-distro" suite, and these packages are
-# release-specific (see docs/maintaining.md, "Publishing").
+# arm64 runners, then runs the upgrade tests (stock OpenSSH -> openssh-pq ->
+# stock, and the broken-config scenario) for each one.
+#
+# On a v* tag, a final job stages everything into one offworld-dist artifact.
+# The Offworld Nexus publisher picks it up (workflow_run webhook), signs it and
+# publishes each target into its own release suite (bookworm, jammy...) of
+# apt.offworld-nexus.app. This workflow holds no publishing secret.
 
 on:
     push:
         branches: [develop]
+        tags: ["v*"]
     pull_request:
     workflow_dispatch:
+        inputs:
+            rehearsal:
+                description: "Build, test and stage with --dry-run; upload no offworld-dist"
+                type: boolean
+                default: true
 
 permissions:
     contents: read
@@ -72,3 +81,30 @@ jobs:
             - name: Test log
               if: always()
               run: cat dist/${{ matrix.target }}.*.log || true
+
+    stage:
+        name: stage for Offworld Nexus repositories
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        needs: [legacy-names, build, upgrade-test]
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/download-artifact@v5
+              with:
+                  pattern: pkg-*
+                  path: dist
+            - name: Lay out dist/<target>-<arch>
+              run: for d in dist/pkg-*; do mv "$d" "dist/${d#dist/pkg-}"; done; ls dist
+            - name: Validate and stage offworld-dist bundle
+              if: startsWith(github.ref, 'refs/tags/v') && inputs.rehearsal != true
+              run: packaging/stage.sh "${GITHUB_REF_NAME#v}" "$RUNNER_TEMP/offworld-dist"
+            - name: Rehearse staging (dry run)
+              if: "!(startsWith(github.ref, 'refs/tags/v') && inputs.rehearsal != true)"
+              run: packaging/stage.sh "0.0.0-rehearsal" "$RUNNER_TEMP/offworld-dist" --ref refs/tags/v0.0.0-rehearsal --dry-run
+            - uses: actions/upload-artifact@v4
+              if: startsWith(github.ref, 'refs/tags/v') && inputs.rehearsal != true
+              with:
+                  name: offworld-dist
+                  path: ${{ runner.temp }}/offworld-dist
+                  if-no-files-found: error
+                  retention-days: 7

@@ -78,11 +78,22 @@ scenarios. `prepare.sh` discovers what the release lacks by asking its apt.
 
 ## Publishing
 
-Not wired yet. The Offworld Nexus apt repository serves one suite
-(`any-distro`) to every Debian/Ubuntu release, but these packages are
-release-specific (a bookworm build must not reach jammy). Publishing needs
-per-codename suites on the publisher (and `$releasever` paths for RPM) before
-a `stage` job is added to `.github/workflows/packages.yml`.
+Tag a release: `git tag -a --cleanup=verbatim v10.6p2-pq1 && git push origin v10.6p2-pq1`.
+The `packages` workflow builds and tests every target on amd64 and arm64,
+then `packaging/stage.sh` stages each target's packages as `deb@<codename>`
+(column 6 of `packaging/targets`). The Offworld Nexus publisher signs them
+and publishes each release into its **own suite** of
+`apt.offworld-nexus.app` (`bookworm`, `jammy`...), next to the
+release-independent `any-distro` suite; `install.sh` adds the machine's suite
+automatically. Debug symbols and `openssh-tests` are not published.
+
+Release-specific suites need the publisher's `dist` support (Chulak
+`roles/pkg-publisher`, `stage-dist.py` `--file deb@<dist>:...`). File names
+must differ between suites (aptly shares one pool), which the per-release
+version suffix guarantees.
+
+Rehearse without publishing: run the workflow manually (`rehearsal` input,
+default on); the stage job then runs `stage-dist.py --dry-run`.
 
 ## Enterprise Linux status
 

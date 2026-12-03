@@ -1,13 +1,14 @@
 # Build targets. One per line:
-#   <id> <format> <container image> <source family> <version suffix>
+#   <id> <format> <container image> <source family> <version suffix> <dist>
+# <dist> is the suite the packages are published in (Debian/Ubuntu codename).
 # The version suffix is appended to the source version so ours sorts above
 # every stock package of that release and below the official 10.6 package,
 # e.g. 1:10.6p2-1~pq12+1 (Debian) or 1:10.6p2-1ubuntu1~pq22.04.1 (Ubuntu).
 # The stock OpenSSH each release ships is in the README.
 
-debian12   deb debian:bookworm debian ~pq12+1
-debian13   deb debian:trixie   debian ~pq13+1
-ubuntu2204 deb ubuntu:22.04    ubuntu ~pq22.04.1
-ubuntu2404 deb ubuntu:24.04    ubuntu ~pq24.04.1
-ubuntu2604 deb ubuntu:26.04    ubuntu ~pq26.04.1
-ubuntu2610 deb ubuntu:26.10    ubuntu ~pq26.10.1
+debian12   deb debian:bookworm debian ~pq12+1      bookworm
+debian13   deb debian:trixie   debian ~pq13+1      trixie
+ubuntu2204 deb ubuntu:22.04    ubuntu ~pq22.04.1   jammy
+ubuntu2404 deb ubuntu:24.04    ubuntu ~pq24.04.1   noble
+ubuntu2604 deb ubuntu:26.04    ubuntu ~pq26.04.1   resolute
+ubuntu2610 deb ubuntu:26.10    ubuntu ~pq26.10.1   stonking

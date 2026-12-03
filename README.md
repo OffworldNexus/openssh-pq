@@ -3,6 +3,12 @@
 OpenSSH 10.6 for Linux releases that still ship an older one.
 **Landing page: https://offworldnexus.github.io/openssh-pq/**
 
+On 2 December 2026, Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft,
+OpenAI and Oracle [jointly backed](https://openai.com/index/joint-statement-post-quantum-cryptography/)
+the [U.S. government's call](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities)
+to move to NIST's post-quantum algorithms as soon as possible. This project
+does that for SSH on the Debian and Ubuntu releases people actually run.
+
 OpenSSH 10.6 is the first release where a whole SSH session can be
 post-quantum:
 

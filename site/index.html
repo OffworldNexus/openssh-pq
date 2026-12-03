@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>openssh-pq: post-quantum OpenSSH 10.6 for Debian and Ubuntu</title>
-<meta name="description" content="OpenSSH 10.6 with hybrid post-quantum key exchange (ML-KEM) and host/user keys (ML-DSA), rebuilt from Debian's and Ubuntu's own packaging for Debian 12/13 and Ubuntu 22.04 to 26.10.">
+<meta name="description" content="Act on the December 2026 post-quantum joint statement for SSH: OpenSSH 10.6 with hybrid post-quantum key exchange (ML-KEM) and host/user keys (ML-DSA), rebuilt from Debian's and Ubuntu's own packaging for Debian 12/13 and Ubuntu 22.04 to 26.10.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b111c'/%3E%3Cpath d='M18 22l12 10-12 10' stroke='%23f4efe3' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M34 44h12' stroke='%23b14d1c' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -48,6 +48,13 @@ header.top nav a:hover { color: var(--paper); }
 .btn.primary:hover { background: var(--sun-soft); color: #fff; }
 .btn.ghost { border: 1px solid #4a556b; color: var(--paper); }
 .btn.ghost:hover { border-color: var(--paper); color: var(--paper); }
+
+.context { margin: 0 0 34px; padding: 16px 20px; border: 1px solid #39445a; border-left: 4px solid var(--sun); border-radius: 0 12px 12px 0; background: rgba(255,255,255,.03); max-width: 820px; color: #d7d0c0; font-size: .98rem; }
+.context b { color: var(--paper); }
+.context a { color: var(--sun-soft); }
+blockquote { margin: 16px 0; padding: 14px 20px; background: #fffdf8; border: 1px solid var(--line); border-left: 4px solid var(--sun); border-radius: 0 12px 12px 0; }
+blockquote p { margin: 0 0 8px; }
+blockquote cite { font-style: normal; color: var(--muted); font-size: .9rem; }
 
 /* sections */
 section { padding: 72px 0; border-bottom: 1px solid var(--line); }
@@ -111,6 +118,7 @@ footer a { color: #d7d0c0; }
 			<a href="#why">Why</a>
 			<a href="#install">Install</a>
 			<a href="#keys">Keys</a>
+			<a href="#agent">Agent</a>
 			<a href="#safety">Safety</a>
 			<a href="#sources">Sources</a>
 			<a class="gh" href="https://github.com/OffworldNexus/openssh-pq">GitHub →</a>
@@ -120,6 +128,7 @@ footer a { color: #d7d0c0; }
 
 <div class="hero" id="top">
 	<div class="wrap">
+		<div class="context"><b>2 December 2026:</b> Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle <a href="https://openai.com/index/joint-statement-post-quantum-cryptography/">jointly backed</a> the <a href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">U.S. government's call</a> to move to NIST's post-quantum algorithms "as soon as possible". SSH is the next thing to migrate on most servers. Most Debian and Ubuntu releases still ship OpenSSH without post-quantum keys, and openssh-pq fills that gap. <a href="#why">Why →</a></div>
 		<h1>Post-quantum SSH for the servers you already run.<br><em>OpenSSH 10.6 for Debian and Ubuntu.</em></h1>
 		<p class="lead">Your distribution's own OpenSSH packaging, rebuilt with OpenSSH 10.6 for Debian 12/13 and Ubuntu 22.04 to 26.10. It adds hybrid post-quantum key exchange and post-quantum host and user keys. The packages replace the stock ones on a normal <code style="background:#1b2538;color:#f4efe3">apt upgrade</code>, and every release is tested by upgrading a live server.</p>
 		<div class="pills">
@@ -130,7 +139,7 @@ footer a { color: #d7d0c0; }
 		</div>
 		<div class="cta">
 			<a class="btn primary" href="#install">Install</a>
-			<a class="btn ghost" href="#keys">Key recommendations</a>
+			<a class="btn ghost" href="#keys">Keys &amp; agent</a>
 			<a class="btn ghost" href="#why">Why this exists</a>
 		</div>
 	</div>
@@ -141,10 +150,17 @@ footer a { color: #d7d0c0; }
 <section id="why">
 	<div class="wrap">
 		<h2>Why this exists</h2>
-		<p class="sub">Encrypted traffic recorded today can be decrypted later, once large enough quantum computers exist.</p>
+		<p class="sub">On 2 December 2026 the largest U.S. technology companies and the U.S. government asked everyone to move to post-quantum cryptography, now.</p>
+
+		<blockquote>
+			<p>"We strongly support the guidance issued by the U.S. government urging organizations to move to the algorithms in the National Institute of Standards and Technology (NIST) Post-Quantum Cryptography (PQC) standards and to accelerate the migration as soon as possible."</p>
+			<cite>Joint statement from Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle, <a href="https://openai.com/index/joint-statement-post-quantum-cryptography/">2 December 2026</a></cite>
+		</blockquote>
+		<p>The guidance they back was issued the same day by the Office of the National Cyber Director, the NSA and CISA. It gives a new reason for urgency besides quantum computers: frontier AI models have shown they can solve hard mathematical problems, and "American SI companies have disclosed discoveries that impact the security of some cryptography currently in use". The agencies' current assessment is that these advances "do not present an immediate and widespread threat to that cryptography". They still call for an expeditious upgrade, building on Executive Order 14412 (June 2026), which accelerates the move to post-quantum cryptography (<a href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">CISA, 2 December 2026</a>).</p>
+		<p>For SSH, the NIST algorithms are ML-KEM (FIPS 203) for key exchange and ML-DSA (FIPS 204) for signatures. OpenSSH supports both since 10.6. Most stable Debian and Ubuntu releases don't have them yet.</p>
 
 		<div class="grid">
-			<div class="card"><span class="k">store now, decrypt later</span><h4>Recorded sessions can be decrypted later</h4><p>The privacy of an SSH session depends entirely on its key exchange. Anyone who records the traffic today can decrypt it later with a cryptographically relevant quantum computer. The OpenSSH project expects those around the mid-2030s, with estimates between 5 and 20 years.</p></div>
+			<div class="card"><span class="k">store now, decrypt later</span><h4>Recorded sessions can be decrypted later</h4><p>The privacy of an SSH session depends entirely on its key exchange. Anyone who records the traffic today can decrypt it once that key exchange is broken. The OpenSSH project's estimate for quantum computers was 5 to 20 years, and the December 2026 statements say not to wait for it.</p></div>
 			<div class="card"><span class="k">key exchange</span><h4>ML-KEM, the default since OpenSSH 10.0</h4><p><code>mlkem768x25519-sha256</code> combines ML-KEM-768 (NIST FIPS 203) with X25519. OpenSSH 10.1 and later warn on every connection that doesn't use a post-quantum key exchange.</p></div>
 			<div class="card"><span class="k">authentication</span><h4>ML-DSA signatures, enabled in 10.6</h4><p><code>ssh-mldsa44-ed25519</code> combines ML-DSA-44 (NIST FIPS 204) with Ed25519 for host and user keys. OpenSSH 10.4 introduced it as an experiment, and 10.6 (October 2026) enabled it under its IANA name.</p></div>
 			<div class="card"><span class="k">the gap</span><h4>Stable releases lag behind</h4><p>LTS releases keep the OpenSSH they shipped with, plus security fixes. Ubuntu 22.04 has no post-quantum key exchange by default, and no stable Debian or Ubuntu release has the final ML-DSA keys yet.</p></div>
@@ -180,7 +196,6 @@ footer a { color: #d7d0c0; }
 		<p class="sub">Pick your release. Each one has its own build, published in its own suite of the Offworld Nexus apt repository.</p>
 
 		<div class="note">Upgrading a server you only reach over SSH? <strong>Keep a second session open</strong> until you've confirmed you can log in again. Sessions that are already open survive the upgrade; we test that.</div>
-		<div class="note status" id="status-note"><strong>Rollout:</strong> the per-release apt suites are being enabled. If <code>apt-cache policy openssh-server</code> doesn't show a <code>~pq</code> version yet, use the amd64 packages from the <a href="https://github.com/OffworldNexus/openssh-pq/releases/tag/10.6p2-pq1">GitHub release</a>: <code>sudo apt install ./openssh-*.deb</code> in the unpacked tarball for your release.</div>
 
 		<h3>Automatic setup</h3>
 		<p><code>install.sh</code> detects your release and adds the Offworld Nexus repository with its signing key, including your release's own suite. Then upgrade:</p>
@@ -253,14 +268,35 @@ debug1: kex: host key algorithm: ssh-mldsa44-ed25519
 			<li>Hardware-backed keys (<code>-sk</code>, FIDO) have no post-quantum variant yet. If you depend on them, keep them for now and add a post-quantum key alongside.</li>
 		</ul>
 
-		<h3>4. Certificates (optional)</h3>
+		<h3 id="agent">4. The SSH agent</h3>
+		<p>An agent only signs with key types it knows, so the agent has to be OpenSSH 10.6 too.</p>
+		<ul>
+			<li><strong>Restart your agent after the upgrade.</strong> A running <code>ssh-agent</code> keeps the old version in memory and refuses ML-DSA keys with <code>agent refused operation</code>. ssh then falls back to the key file and asks for the passphrase every time. Log out and back in, or:
+<pre><span class="p">$ </span>systemctl --user restart ssh-agent.service   <span class="c"># if you use the packaged user agent</span></pre></li>
+			<li><strong>Check which agent you're talking to.</strong> Desktop keyrings, password managers and <code>gpg-agent</code> provide their own agent behind <code>SSH_AUTH_SOCK</code>. Unless they explicitly support <code>ssh-mldsa44-ed25519</code>, they'll refuse the key. <strong><code>gpg-agent</code> doesn't</strong>: its SSH emulation knows only RSA, DSA, ECDSA and Ed25519 keys (GnuPG master, November 2026). If you use <code>enable-ssh-support</code>, move SSH to OpenSSH's agent and keep gpg-agent for GPG. Keys that only live in gpg-agent (an OpenPGP card, for example) can still be used per host, with <code>IdentityAgent</code> pointing at <code>gpgconf --list-dirs agent-ssh-socket</code>. <code>openssh-client</code> ships a systemd user agent you can use instead:
+<pre><span class="p">$ </span>echo "$SSH_AUTH_SOCK"                          <span class="c"># who answers?</span>
+<span class="p">$ </span>systemctl --user enable --now ssh-agent.socket
+<span class="c"># listens on $XDG_RUNTIME_DIR/openssh_agent and exports SSH_AUTH_SOCK to new sessions.</span>
+<span class="c"># Or keep your desktop agent, and point only ssh at OpenSSH's in ~/.ssh/config:</span>
+<span class="c">#   IdentityAgent ${XDG_RUNTIME_DIR}/openssh_agent</span></pre></li>
+			<li><strong>Load the key</strong>, with a lifetime and optionally confirmation on each use:
+<pre><span class="p">$ </span>ssh-add -t 8h ~/.ssh/id_mldsa44_ed25519
+<span class="p">$ </span>ssh-add -l
+512 SHA256:... you@laptop (MLDSA44-ED25519)
+<span class="c"># or let ssh add it on first use: AddKeysToAgent yes  (in ~/.ssh/config)</span></pre></li>
+			<li><strong>Keep your Ed25519 key in the agent too.</strong> Clients older than 10.6 only see the keys they understand. A 10.5 <code>ssh-add -l</code> lists only the Ed25519 key, and a 10.5 client uses only that.</li>
+			<li><strong>Prefer <code>ProxyJump</code> to agent forwarding.</strong> With <code>ssh -J jumphost target</code> your keys never leave your machine, and the session to the target is negotiated by your own 10.6 client end to end. If you do forward the agent (<code>ssh -A</code>), the ML-DSA key is only usable from hosts whose <code>ssh</code> is 10.6; older ones fall back to the Ed25519 key. Restrict what a forwarded agent can do with destination constraints: <code>ssh-add -h jumphost -h "jumphost&gt;target" ~/.ssh/id_mldsa44_ed25519</code>.</li>
+			<li>Keys from OpenSSH 10.4/10.5: openssh-pq's <code>ssh-add</code> loads them, and the agent stores them under the new name. Stock OpenSSH 10.6 refuses them, so migrate the files with <code>ssh-pq-migrate</code>.</li>
+		</ul>
+
+		<h3>5. Certificates (optional)</h3>
 		<p>OpenSSH 10.6p2 can use an ML-DSA key as the certificate authority. A new post-quantum CA lets you replace per-user <code>authorized_keys</code> management in one go:</p>
 <pre><span class="p">$ </span>ssh-keygen -t mldsa44-ed25519 -f user_ca -C "user CA $(date +%Y)"
 <span class="p">$ </span>ssh-keygen -s user_ca -I alice -n alice -V +52w ~/.ssh/id_mldsa44_ed25519.pub
 <span class="c"># server: TrustedUserCAKeys /etc/ssh/user_ca.pub</span></pre>
 		<p>Every certificate is only as strong as the CA that signs it: a classical CA signing post-quantum keys doesn't give you post-quantum authentication.</p>
 
-		<h3>5. Enforce it (when every client is ready)</h3>
+		<h3>6. Enforce it (when every client is ready)</h3>
 		<p>Once all your clients run 10.6 and have post-quantum keys, you can refuse everything else. <strong>Older clients are locked out</strong>, so do this last and keep a console open:</p>
 <pre><span class="c"># /etc/ssh/sshd_config.d/10-pq-only.conf</span>
 KexAlgorithms mlkem768x25519-sha256
@@ -311,6 +347,8 @@ CASignatureAlgorithms ssh-mldsa44-ed25519</pre>
 		<h2>Sources</h2>
 		<p class="sub">Primary references for everything on this page.</p>
 		<ul class="sources">
+			<li><a href="https://openai.com/index/joint-statement-post-quantum-cryptography/">Joint statement on the transition to post-quantum cryptography</a>: Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, Oracle, 2 December 2026</li>
+			<li><a href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">ONCD, NSA and CISA: Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities</a>, 2 December 2026 (cites EO 14412)</li>
 			<li><a href="https://www.openssh.com/pq.html">OpenSSH: Post-Quantum Cryptography</a>: why, the timeline, store-now-decrypt-later</li>
 			<li><a href="https://www.openssh.com/txt/release-10.6">OpenSSH 10.6 release notes</a>: <code>ssh-mldsa44-ed25519</code> enabled, the experimental name dropped</li>
 			<li><a href="https://www.openssh.com/txt/release-10.0">OpenSSH 10.0 release notes</a>: <code>mlkem768x25519-sha256</code> becomes the default; DSA removed</li>
@@ -322,7 +360,8 @@ CASignatureAlgorithms ssh-mldsa44-ed25519</pre>
 			<li><a href="https://datatracker.ietf.org/doc/draft-ietf-sshm-composite-sigs/">IETF draft: post-quantum composite signatures in SSH</a></li>
 			<li><a href="https://datatracker.ietf.org/doc/draft-miller-sshm-mldsa44-ed25519-composite-sigs/">draft-miller-sshm-mldsa44-ed25519-composite-sigs</a>: the construction OpenSSH implements</li>
 			<li><a href="https://www.ietf.org/archive/id/draft-ietf-pquip-pqc-engineers-14.html">IETF PQUIP: post-quantum cryptography for engineers</a></li>
-			<li><a href="https://man.openbsd.org/ssh_config">ssh_config(5)</a>: <code>HostKeyAlgorithms</code>, <code>UpdateHostKeys</code>, <code>WarnWeakCrypto</code></li>
+			<li><a href="https://man.openbsd.org/ssh_config">ssh_config(5)</a>: <code>HostKeyAlgorithms</code>, <code>UpdateHostKeys</code>, <code>IdentityAgent</code>, <code>AddKeysToAgent</code>, <code>WarnWeakCrypto</code></li>
+			<li><a href="https://man.openbsd.org/ssh-add">ssh-add(1)</a> and <a href="https://www.openssh.com/agent-restrict.html">OpenSSH agent restriction</a>: lifetimes, confirmation, destination constraints</li>
 			<li><a href="https://tracker.debian.org/pkg/openssh">Debian openssh package tracker</a>: the source we rebuild for Debian</li>
 			<li><a href="https://launchpad.net/ubuntu/+source/openssh">Ubuntu openssh on Launchpad</a>: the source we rebuild for Ubuntu</li>
 			<li><a href="https://github.com/OffworldNexus/openssh-pq/blob/develop/packaging/sources.lock">sources.lock</a>: the exact source packages, pinned by SHA256</li>
